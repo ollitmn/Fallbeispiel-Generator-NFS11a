@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fallbeispiel-Generator · NFS11a</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,sans-serif;background:#f4f3ef;color:#1a1a18;min-height:100vh;padding:2rem 1rem}
+  .container{max-width:680px;margin:0 auto}
+  h1{font-size:22px;font-weight:500;margin-bottom:4px}
+  .sub{font-size:14px;color:#6b6a65;margin-bottom:1.5rem}
+  .card{background:#fff;border:0.5px solid rgba(0,0,0,0.12);border-radius:12px;padding:1rem 1.25rem;margin-bottom:1rem}
+  .card-title{font-size:12px;font-weight:500;color:#888780;margin-bottom:12px;text-transform:uppercase;letter-spacing:.05em;display:flex;justify-content:space-between;align-items:center}
+  .result-section{display:none}
+  .result-inner{background:#f4f3ef;border-radius:8px;padding:1.25rem 1.5rem;margin-bottom:1rem}
+  .result-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .result-row:last-child{margin-bottom:0}
+  .result-label{font-size:13px;color:#6b6a65;min-width:80px}
+  .result-value{font-size:16px;font-weight:500}
+  .badge{display:inline-block;font-size:12px;font-weight:500;padding:3px 10px;border-radius:8px}
+  .badge-trauma{background:#B5D4F4;color:#0C447C}
+  .badge-kardio{background:#F5C4B3;color:#993C1D}
+  .badge-neuro{background:#CECBF6;color:#3C3489}
+  .badge-intox{background:#FAC775;color:#633806}
+  .badge-sonstig{background:#C0DD97;color:#3B6D11}
+  .btn-main{background:#fff;border:0.5px solid rgba(0,0,0,0.25);border-radius:8px;padding:11px 20px;font-size:15px;font-weight:500;color:#1a1a18;cursor:pointer;width:100%;transition:background .15s}
+  .btn-main:hover{background:#f4f3ef}
+  .btn-main:active{transform:scale(0.98)}
+  .btn-sm{background:#fff;border:0.5px solid rgba(0,0,0,0.2);border-radius:8px;padding:6px 12px;font-size:13px;color:#1a1a18;cursor:pointer;transition:background .15s}
+  .btn-sm:hover{background:#f4f3ef}
+  .btn-danger{color:#a32d2d;border-color:rgba(163,45,45,0.3)}
+  .btn-danger:hover{background:#fcebeb}
+  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .stat-cell{background:#f4f3ef;border-radius:8px;padding:10px 12px;text-align:center}
+  .stat-num{font-size:20px;font-weight:500}
+  .stat-lbl{font-size:11px;color:#6b6a65;margin-top:2px}
+  .team-list{display:flex;flex-direction:column;gap:6px}
+  .team-row{border:0.5px solid rgba(0,0,0,0.1);border-radius:8px;overflow:hidden}
+  .team-header{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;cursor:pointer;user-select:none;background:#fff;transition:background .15s}
+  .team-header:hover{background:#f4f3ef}
+  .team-name{font-size:14px;font-weight:500}
+  .team-summary{font-size:13px;color:#6b6a65}
+  .team-detail{display:none;padding:8px 12px 10px;background:#f9f8f5;border-top:0.5px solid rgba(0,0,0,0.08)}
+  .team-detail.open{display:block}
+  .detail-row{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;border-bottom:0.5px solid rgba(0,0,0,0.06)}
+  .detail-row:last-child{border-bottom:none}
+  .detail-lbl{color:#6b6a65}
+  .detail-val{font-weight:500}
+  .chevron{font-size:16px;color:#888;transition:transform .2s;display:inline-block}
+  .chevron.open{transform:rotate(180deg)}
+  .divider{height:0.5px;background:rgba(0,0,0,0.1);margin:1rem 0}
+  .hist-list{display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto}
+  .hist-entry{font-size:13px;color:#6b6a65;padding:7px 10px;border-radius:8px;background:#f4f3ef;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .hist-entry .ht{color:#1a1a18;font-weight:500}
+  .hist-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.4);display:none;align-items:center;justify-content:center;z-index:100}
+  .modal-overlay.open{display:flex}
+  .modal{background:#fff;border-radius:12px;padding:1.5rem;width:320px;max-width:92vw;box-shadow:0 8px 32px rgba(0,0,0,0.12)}
+  .modal h3{font-size:16px;font-weight:500;margin-bottom:8px}
+  .modal p{font-size:13px;color:#6b6a65;margin-bottom:12px}
+  .modal select{width:100%;margin-bottom:14px;padding:8px 10px;font-size:14px;border:0.5px solid rgba(0,0,0,0.2);border-radius:8px;background:#fff}
+  .modal-btns{display:flex;gap:8px;justify-content:flex-end}
+  .confirm-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.4);display:none;align-items:center;justify-content:center;z-index:200}
+  .confirm-overlay.open{display:flex}
+  .confirm-box{background:#fff;border-radius:12px;padding:1.5rem;width:300px;max-width:92vw;box-shadow:0 8px 32px rgba(0,0,0,0.12)}
+  .confirm-box h3{font-size:16px;font-weight:500;margin-bottom:8px}
+  .confirm-box p{font-size:13px;color:#6b6a65;margin-bottom:14px}
+  .empty-hint{font-size:13px;color:#6b6a65}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Fallbeispiel-Generator</h1>
+  <p class="sub">Notfallsanitäter-Ausbildung · NFS11a</p>
+
+  <div class="card result-section" id="result-section">
+    <div class="card-title">Aktuelles Fallbeispiel</div>
+    <div class="result-inner">
+      <div class="result-row">
+        <span class="result-label">Team</span>
+        <span class="result-value" id="res-team">—</span>
+      </div>
+      <div class="result-row">
+        <span class="result-label">Opfer</span>
+        <span class="result-value" id="res-opfer">—</span>
+      </div>
+      <div class="result-row">
+        <span class="result-label">Bereich</span>
+        <span id="res-bereich-badge">—</span>
+      </div>
+    </div>
+    <button class="btn-sm" onclick="openCorrect()">✏️ Bereich nachträglich korrigieren</button>
+  </div>
+
+  <button class="btn-main" onclick="generate()">⟳ &nbsp;Fallbeispiel generieren</button>
+
+  <div class="divider"></div>
+
+  <div class="card">
+    <div class="card-title">Gesamtstatistik</div>
+    <div class="stat-grid">
+      <div class="stat-cell"><div class="stat-num" id="s-total">0</div><div class="stat-lbl">Gesamt</div></div>
+      <div class="stat-cell"><div class="stat-num" id="s-trauma">0</div><div class="stat-lbl">Trauma</div></div>
+      <div class="stat-cell"><div class="stat-num" id="s-kardio">0</div><div class="stat-lbl">Kardio</div></div>
+      <div class="stat-cell"><div class="stat-num" id="s-neuro">0</div><div class="stat-lbl">Neuro/Psych</div></div>
+      <div class="stat-cell"><div class="stat-num" id="s-intox">0</div><div class="stat-lbl">Intox</div></div>
+      <div class="stat-cell"><div class="stat-num" id="s-sonstig">0</div><div class="stat-lbl">Sonstiges</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      Teams
+      <button class="btn-sm" onclick="toggleAllTeams()" id="toggle-all-btn">alle aufklappen</button>
+    </div>
+    <div class="team-list" id="team-list"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      Verlauf
+      <button class="btn-sm btn-danger" onclick="askClearHistory()">Zurücksetzen</button>
+    </div>
+    <div class="hist-list" id="hist-list"><span class="empty-hint">Noch keine Einträge.</span></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <h3>Bereich korrigieren</h3>
+    <p>Das Team hat tatsächlich diesen Bereich gemacht:</p>
+    <select id="correct-select">
+      <option value="Trauma">Trauma</option>
+      <option value="Kardiologisch">Kardiologisch</option>
+      <option value="Neuro/Psych">Neuro/Psych</option>
+      <option value="Intox">Intox</option>
+      <option value="Sonstiges Internistisch">Sonstiges Internistisch</option>
+    </select>
+    <div class="modal-btns">
+      <button class="btn-sm" onclick="closeModal()">Abbrechen</button>
+      <button class="btn-sm" onclick="applyCorrection()">✓ Übernehmen</button>
+    </div>
+  </div>
+</div>
+
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <h3>Statistik zurücksetzen?</h3>
+    <p>Alle Daten, Einträge und die gesamte Verlaufsstatistik werden unwiderruflich gelöscht.</p>
+    <div class="modal-btns">
+      <button class="btn-sm" onclick="closeConfirm()">Abbrechen</button>
+      <button class="btn-sm btn-danger" onclick="doReset()">Ja, zurücksetzen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TEAMS = [
+  {name:"Olli u. Jamie", members:["Olli","Jamie"]},
+  {name:"Niklas u. Florian", members:["Niklas","Florian"]},
+  {name:"Leo u. Vivien", members:["Leo","Vivien"]},
+  {name:"Mara u. Finja", members:["Mara","Finja"]},
+  {name:"Lucille u. Florian", members:["Lucille","Florian"]},
+  {name:"Paul u. Elias", members:["Paul","Elias"]},
+  {name:"Colleen u. Jean", members:["Colleen","Jean"]},
+  {name:"Paula u. Lydia", members:["Paula","Lydia"]}
+];
+const ALL_MEMBERS = ["Lydia","Paula","Jean","Jamie","Finja","Mara","Colleen","Olli","Vivien","Leo","Niklas","Elias","Paul","Lucille","Florian"];
+const BEREICHE = [
+  {name:"Trauma", weight:12},
+  {name:"Kardiologisch", weight:6},
+  {name:"Neuro/Psych", weight:2},
+  {name:"Intox", weight:2},
+  {name:"Sonstiges Internistisch", weight:5}
+];
+const TOTAL_CASES = 27;
+const BADGE_MAP = {
+  "Trauma":"badge-trauma","Kardiologisch":"badge-kardio",
+  "Neuro/Psych":"badge-neuro","Intox":"badge-intox","Sonstiges Internistisch":"badge-sonstig"
+};
+const KEY = "notfall_nfs11a_v1";
+
+function emptyState(){
+  return {
+    teamStats: Object.fromEntries(TEAMS.map(t=>[t.name, Object.fromEntries(BEREICHE.map(b=>[b.name,0]))])),
+    history: []
+  };
+}
+function loadState(){
+  try{ const d=localStorage.getItem(KEY); if(d) return JSON.parse(d); }catch(e){}
+  return emptyState();
+}
+function saveState(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+
+let state = loadState();
+let lastGenerated = null;
+let allOpen = false;
+
+function badge(bereich){
+  return `<span class="badge ${BADGE_MAP[bereich]||''}">${bereich}</span>`;
+}
+
+function pickTeamFair(){
+  const scores = TEAMS.map(t=>{
+    const total = Object.values(state.teamStats[t.name]).reduce((a,b)=>a+b,0);
+    return {team:t, total};
+  });
+  const minTotal = Math.min(...scores.map(s=>s.total));
+  const eligible = scores.filter(s=>s.total===minTotal).map(s=>s.team);
+  return eligible[Math.floor(Math.random()*eligible.length)];
+}
+
+function pickBereichFair(teamName){
+  const done = state.teamStats[teamName];
+  const teamTotal = Object.values(done).reduce((a,b)=>a+b,0);
+  const scored = BEREICHE.map(b=>{
+    const ideal = b.weight/TOTAL_CASES;
+    const actual = teamTotal>0 ? (done[b.name]||0)/teamTotal : 0;
+    return {name:b.name, score: ideal-actual + Math.random()*0.02};
+  });
+  scored.sort((a,b)=>b.score-a.score);
+  return scored[0].name;
+}
+
+function pickOpfer(team){
+  const pool = ALL_MEMBERS.filter(m=>!team.members.includes(m));
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+
+function generate(){
+  const team = pickTeamFair();
+  const bereich = pickBereichFair(team.name);
+  const opfer = pickOpfer(team);
+  state.teamStats[team.name][bereich]++;
+  const ts = new Date().toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  const entry = {team:team.name, bereich, opfer, ts};
+  state.history.unshift(entry);
+  lastGenerated = entry;
+  saveState();
+
+  document.getElementById("result-section").style.display="block";
+  document.getElementById("res-team").textContent = team.name;
+  document.getElementById("res-opfer").textContent = opfer;
+  document.getElementById("res-bereich-badge").innerHTML = badge(bereich);
+  renderAll();
+}
+
+function openCorrect(){
+  if(!lastGenerated) return;
+  document.getElementById("correct-select").value = lastGenerated.bereich;
+  document.getElementById("modal-overlay").classList.add("open");
+}
+function closeModal(){ document.getElementById("modal-overlay").classList.remove("open"); }
+function applyCorrection(){
+  if(!lastGenerated){closeModal();return;}
+  const neu = document.getElementById("correct-select").value;
+  const alt = lastGenerated.bereich;
+  if(neu!==alt){
+    state.teamStats[lastGenerated.team][alt] = Math.max(0,(state.teamStats[lastGenerated.team][alt]||0)-1);
+    state.teamStats[lastGenerated.team][neu] = (state.teamStats[lastGenerated.team][neu]||0)+1;
+    lastGenerated.bereich = neu;
+    state.history[0].bereich = neu;
+    saveState();
+    document.getElementById("res-bereich-badge").innerHTML = badge(neu);
+    renderAll();
+  }
+  closeModal();
+}
+
+function askClearHistory(){ document.getElementById("confirm-overlay").classList.add("open"); }
+function closeConfirm(){ document.getElementById("confirm-overlay").classList.remove("open"); }
+function doReset(){
+  state = emptyState();
+  lastGenerated = null;
+  saveState();
+  document.getElementById("result-section").style.display="none";
+  closeConfirm();
+  renderAll();
+}
+
+function toggleTeam(i){
+  const detail = document.getElementById("td-"+i);
+  const chev = document.getElementById("chev-"+i);
+  detail.classList.toggle("open");
+  chev.classList.toggle("open");
+}
+
+function toggleAllTeams(){
+  allOpen = !allOpen;
+  TEAMS.forEach((_,i)=>{
+    const detail = document.getElementById("td-"+i);
+    const chev = document.getElementById("chev-"+i);
+    if(allOpen){ detail.classList.add("open"); chev.classList.add("open"); }
+    else { detail.classList.remove("open"); chev.classList.remove("open"); }
+  });
+  document.getElementById("toggle-all-btn").textContent = allOpen ? "alle zuklappen" : "alle aufklappen";
+}
+
+function renderAll(){ renderStats(); renderTeams(); renderHistory(); }
+
+function renderStats(){
+  const t={Trauma:0,Kardiologisch:0,"Neuro/Psych":0,Intox:0,"Sonstiges Internistisch":0};
+  let grand=0;
+  for(const tm of TEAMS) for(const b of BEREICHE){ t[b.name]+=(state.teamStats[tm.name][b.name]||0); grand+=(state.teamStats[tm.name][b.name]||0); }
+  document.getElementById("s-total").textContent=grand;
+  document.getElementById("s-trauma").textContent=t["Trauma"];
+  document.getElementById("s-kardio").textContent=t["Kardiologisch"];
+  document.getElementById("s-neuro").textContent=t["Neuro/Psych"];
+  document.getElementById("s-intox").textContent=t["Intox"];
+  document.getElementById("s-sonstig").textContent=t["Sonstiges Internistisch"];
+}
+
+function renderTeams(){
+  const el = document.getElementById("team-list");
+  el.innerHTML = TEAMS.map((t,i)=>{
+    const total = Object.values(state.teamStats[t.name]).reduce((a,b)=>a+b,0);
+    const detailRows = BEREICHE.map(b=>{
+      const cnt = state.teamStats[t.name][b.name]||0;
+      return `<div class="detail-row"><span class="detail-lbl">${b.name}</span><span class="detail-val">${cnt}×</span></div>`;
+    }).join("");
+    return `<div class="team-row">
+      <div class="team-header" onclick="toggleTeam(${i})">
+        <span class="team-name">${t.name}</span>
+        <span style="display:flex;align-items:center;gap:8px">
+          <span class="team-summary">${total} Fallbeispiel${total!==1?"e":""}</span>
+          <span class="chevron" id="chev-${i}">▾</span>
+        </span>
+      </div>
+      <div class="team-detail" id="td-${i}">${detailRows}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderHistory(){
+  const el = document.getElementById("hist-list");
+  if(!state.history.length){ el.innerHTML='<span class="empty-hint">Noch keine Einträge.</span>'; return; }
+  el.innerHTML = state.history.slice(0,20).map(e=>`
+    <div class="hist-entry">
+      <span><span class="ht">${e.team}</span> · Opfer: ${e.opfer}</span>
+      <span class="hist-meta">${badge(e.bereich)}<span style="font-size:11px;color:#888">${e.ts}</span></span>
+    </div>`).join("");
+}
+
+document.getElementById("modal-overlay").addEventListener("click",function(e){ if(e.target===this) closeModal(); });
+document.getElementById("confirm-overlay").addEventListener("click",function(e){ if(e.target===this) closeConfirm(); });
+
+renderAll();
+</script>
+</body>
+</html>
